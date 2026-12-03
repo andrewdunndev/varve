@@ -1,58 +1,48 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 812" width="720" height="812" role="img" aria-labelledby="bld-t bld-d">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 852" width="760" height="852" font-family="Helvetica, Arial, sans-serif" role="img" aria-labelledby="bld-t bld-d">
   <title id="bld-t">One build, in order: a failed runtime keeps its published partitions, a failed check before the swap leaves lake/ untouched</title>
   <desc id="bld-d">A sequence between bin/build, bin/duck (one process per runtime), the adapter, lake.new, bin/check, lake/ and bin/mine. A build first restores lake/ from lake.old if lake/ is missing. Runtime A runs its adapter, which reads the mirror's retained lines, and writes four tables into lake.new. Runtime B's adapter fails with exit 2, its output is removed from lake.new, and its published partitions are copied back from lake/. A cap hit (exit 1) abandons the build. bin/check reads lake.new against the published lake; a failing check removes lake.new and leaves lake/ untouched. A passing check renames lake to lake.old and lake.new to lake, then bin/mine runs and saves its tables into lake/.</desc>
   <style>
-    svg { font-family: system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
-    .box { fill: #f4f4f4; stroke: #c4c4c4; stroke-width: 1; }
+    svg { font-family: Helvetica, Arial, sans-serif; }
+    .pg { fill: #ffffff; stroke: #e0e0e0; stroke-width: 1; }
+    .mk { fill: #ffffff; }
+    .box { fill: #f4f4f4; stroke: #e0e0e0; stroke-width: 1; }
     .acc { fill: #4a6741; stroke: #4a6741; }
-    .frm { fill: none; stroke: #b4b4b4; stroke-width: 1; stroke-dasharray: 5 4; }
-    .life { stroke: #c4c4c4; stroke-width: 1; stroke-dasharray: 3 4; }
+    .frm { fill: none; stroke: #707070; stroke-width: 1; stroke-dasharray: 4 3; }
+    .life { stroke: #b0b0b0; stroke-width: 1; stroke-dasharray: 3 4; }
     .nm { font-size: 13px; font-weight: 600; fill: #0a0a0a; }
-    .sub { font-size: 11px; fill: #606060; }
-    .lbl { font-size: 11px; fill: #404040; }
-    .elb { font-size: 11px; fill: #b3412f; }
+    .sub { font-size: 11px; fill: #404040; }
+    .lbl { font-family: Menlo, monospace; font-size: 10px; fill: #404040; }
+    .lbs { font-size: 11px; fill: #404040; }
+    .elb { font-size: 11px; fill: #a8443a; }
     .ln { fill: none; stroke: #404040; stroke-width: 1.5; }
-    .rt { fill: none; stroke: #404040; stroke-width: 1.5; stroke-dasharray: 5 3; }
-    .err { fill: none; stroke: #b3412f; stroke-width: 1.5; stroke-dasharray: 5 3; }
-    .errs { fill: none; stroke: #b3412f; stroke-width: 1.5; }
+    .rt { fill: none; stroke: #404040; stroke-width: 1.5; stroke-dasharray: 4 3; }
+    .err { fill: none; stroke: #a8443a; stroke-width: 1.5; stroke-dasharray: 4 3; }
+    .errs { fill: none; stroke: #a8443a; stroke-width: 1.5; }
     .ah { fill: #404040; }
-    .eh { fill: #b3412f; }
-    .tag { font-size: 12px; font-weight: 600; fill: #4a6741; }
-    .pg { fill: #ffffff; }
-    @media (prefers-color-scheme: dark) {
-      .pg { fill: #1c1c1e; }
-      .box { fill: #242426; stroke: #48484a; }
-      .acc { fill: #6aaa58; stroke: #6aaa58; }
-      .frm { stroke: #636366; }
-      .life { stroke: #48484a; }
-      .nm { fill: #f2f2f7; }
-      .sub { fill: #a0a0a6; }
-      .lbl { fill: #aeaeb2; }
-      .elb { fill: #ff9a86; }
-      .ln, .rt { stroke: #aeaeb2; }
-      .err, .errs { stroke: #ff9a86; }
-      .ah { fill: #aeaeb2; }
-      .eh { fill: #ff9a86; }
-      .tag { fill: #6aaa58; }
-    }
+    .eh { fill: #a8443a; }
+    .tag { font-size: 12px; font-weight: 600; fill: #404040; }
   </style>
-  <rect class="pg" width="720" height="812"/>
-  <defs>
-    <marker id="bld-ar" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="8" refX="10" refY="4" orient="auto"><path class="ah" d="M0,0 L10,4 L0,8 Z"/></marker>
-    <marker id="bld-er" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="8" refX="10" refY="4" orient="auto"><path class="eh" d="M0,0 L10,4 L0,8 Z"/></marker>
+  <rect class="pg" x=".5" y=".5" width="759" height="851" rx="6"/>
+  <defs><marker id="bld-ar" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="7" refX="9" refY="3.5" orient="auto"><path class="ah" d="M0,0 L9,3.5 L0,7 Z"/></marker>
+    <marker id="bld-er" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="7" refX="9" refY="3.5" orient="auto"><path class="eh" d="M0,0 L9,3.5 L0,7 Z"/></marker>
   </defs>
+  <g transform="translate(20,20)">
 
   <!-- lifelines -->
   <path class="life" d="M60,60 V784 M160,60 V784 M260,60 V784 M360,60 V784 M460,60 V784 M560,60 V784 M660,60 V784"/>
 
   <!-- frames -->
   <rect class="frm" x="24" y="124" width="684" height="124" rx="6"/>
+  <rect class="mk" x="30" y="128" width="191" height="18"/>
   <text class="tag" x="34" y="141">runtime A: adapter succeeds</text>
   <rect class="frm" x="24" y="256" width="684" height="150" rx="6"/>
+  <rect class="mk" x="30" y="260" width="171" height="18"/>
   <text class="tag" x="34" y="273">runtime B: adapter fails</text>
   <rect class="frm" x="24" y="556" width="684" height="80" rx="6"/>
+  <rect class="mk" x="30" y="560" width="82" height="18"/>
   <text class="tag" x="34" y="573">check fails</text>
   <rect class="frm" x="24" y="646" width="684" height="130" rx="6"/>
+  <rect class="mk" x="30" y="650" width="212" height="18"/>
   <text class="tag" x="34" y="663">check passes: swap, then mines</text>
 
   <!-- notes -->
@@ -101,7 +91,8 @@
 
   <!-- check -->
   <path class="ln" d="M60,490 H460" marker-end="url(#bld-ar)"/>
-  <text class="lbl" x="406" y="484" text-anchor="middle">VARVE_PUBLISHED</text>
+  <rect class="mk" x="347" y="475" width="110" height="14"/>
+  <text class="lbl" x="402" y="484" text-anchor="middle">VARVE_PUBLISHED</text>
   <path class="ln" d="M460,514 H360" marker-end="url(#bld-ar)"/>
   <text class="lbl" x="410" y="508" text-anchor="middle">reads new</text>
   <path class="ln" d="M460,538 H560" marker-end="url(#bld-ar)"/>
@@ -115,30 +106,31 @@
 
   <!-- check passes -->
   <path class="ln" d="M60,690 H560" marker-end="url(#bld-ar)"/>
-  <text class="lbl" x="510" y="684" text-anchor="middle">lake to lake.old</text>
+  <text class="lbs" x="510" y="684" text-anchor="middle">lake to lake.old</text>
   <path class="ln" d="M360,714 H560" marker-end="url(#bld-ar)"/>
-  <text class="lbl" x="510" y="708" text-anchor="middle">lake.new to lake</text>
+  <text class="lbs" x="510" y="708" text-anchor="middle">lake.new to lake</text>
   <path class="ln" d="M60,738 H660" marker-end="url(#bld-ar)"/>
   <text class="lbl" x="610" y="732" text-anchor="middle">just mine</text>
   <path class="ln" d="M660,762 H560" marker-end="url(#bld-ar)"/>
   <text class="lbl" x="610" y="756" text-anchor="middle">saves tables</text>
 
   <!-- headers -->
-  <rect class="box" x="14" y="16" width="92" height="44" rx="6"/>
+  <rect class="box" x="14" y="16" width="92" height="44" rx="4"/>
   <text class="nm" x="60" y="43" text-anchor="middle">bin/build</text>
-  <rect class="box" x="114" y="16" width="92" height="44" rx="6"/>
+  <rect class="box" x="114" y="16" width="92" height="44" rx="4"/>
   <text class="nm" x="160" y="35" text-anchor="middle">bin/duck</text>
   <text class="sub" x="160" y="51" text-anchor="middle">per runtime</text>
-  <rect class="box" x="214" y="16" width="92" height="44" rx="6"/>
+  <rect class="box" x="214" y="16" width="92" height="44" rx="4"/>
   <text class="nm" x="260" y="43" text-anchor="middle">adapter</text>
-  <rect class="box" x="314" y="16" width="92" height="44" rx="6"/>
+  <rect class="box" x="314" y="16" width="92" height="44" rx="4"/>
   <text class="nm" x="360" y="43" text-anchor="middle">lake.new</text>
-  <rect class="box" x="414" y="16" width="92" height="44" rx="6"/>
+  <rect class="box" x="414" y="16" width="92" height="44" rx="4"/>
   <text class="nm" x="460" y="43" text-anchor="middle">bin/check</text>
-  <rect class="box" x="514" y="16" width="92" height="44" rx="6"/>
+  <rect class="box" x="514" y="16" width="92" height="44" rx="4"/>
   <text class="nm" x="560" y="43" text-anchor="middle">lake/</text>
-  <rect class="box" x="614" y="16" width="92" height="44" rx="6"/>
+  <rect class="box" x="614" y="16" width="92" height="44" rx="4"/>
   <text class="nm" x="660" y="43" text-anchor="middle">bin/mine</text>
 
   <text class="sub" x="24" y="800">Exit 1 when a runtime or a mine failed, after the rest are swapped in.</text>
+  </g>
 </svg>

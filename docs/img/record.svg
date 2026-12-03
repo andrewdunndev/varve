@@ -2,40 +2,24 @@
   <title id="rec-t">Four tables, one record contract, and the rules every adapter keeps</title>
   <desc id="rec-d">The four tables sessions, api_calls, messages and tool_calls with their columns grouped by meaning. Every table joins sessions on session_id. api_calls.message_id and tool_calls.message_id point at messages.message_id, and tool_calls.result_message_id points at the messages row that carries the result. Adapters copy ids from the source, write NULL for unknown, and sum measures to 0 only for tokens and cost. They may add nullable runtime-prefixed columns. They may not invent ids, write zero for unknown, change what a column means, or judge.</desc>
   <style>
-    svg { font-family: system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
-    .box { fill: #f4f4f4; stroke: #c4c4c4; stroke-width: 1; }
-    .good { fill: none; stroke: #4a6741; stroke-width: 1.5; }
-    .bad { fill: none; stroke: #b3412f; stroke-width: 1.5; }
+    svg { font-family: Helvetica, Arial, sans-serif; }
+    .pg { fill: #ffffff; stroke: #e0e0e0; stroke-width: 1; }
     .nm { font-size: 13px; font-weight: 600; fill: #0a0a0a; }
-    .sub { font-size: 11px; fill: #606060; }
-    .lbl { font-size: 11px; fill: #404040; }
-    .grp { font-size: 11px; font-weight: 600; fill: #606060; }
-    .col { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; fill: #0a0a0a; }
-    .hl { font-weight: 700; fill: #4a6741; }
-    .gt { font-size: 13px; font-weight: 600; fill: #4a6741; }
-    .bt { font-size: 13px; font-weight: 600; fill: #b3412f; }
+    .sub { font-size: 11px; fill: #404040; }
+    .lbl { font-family: Menlo, monospace; font-size: 10px; fill: #404040; }
     .ln { fill: none; stroke: #404040; stroke-width: 1.5; }
     .ah { fill: #404040; }
-    .pg { fill: #ffffff; }
-    @media (prefers-color-scheme: dark) {
-      .pg { fill: #1c1c1e; }
-      .box { fill: #242426; stroke: #48484a; }
-      .good { stroke: #6aaa58; }
-      .bad { stroke: #ff9a86; }
-      .nm { fill: #f2f2f7; }
-      .sub { fill: #a0a0a6; }
-      .lbl { fill: #aeaeb2; }
-      .grp { fill: #a0a0a6; }
-      .col { fill: #f2f2f7; }
-      .hl { fill: #8cc97a; }
-      .gt { fill: #6aaa58; }
-      .bt { fill: #ff9a86; }
-      .ln { stroke: #aeaeb2; }
-      .ah { fill: #aeaeb2; }
-    }
+    .box { fill: #f4f4f4; stroke: #e0e0e0; stroke-width: 1; }
+    .good { fill: none; stroke: #4a6741; stroke-width: 1.5; }
+    .bad { fill: none; stroke: #a8443a; stroke-width: 1.5; }
+    .grp { font-size: 11px; font-weight: 600; fill: #404040; }
+    .col { font-family: Menlo, monospace; font-size: 11px; fill: #0a0a0a; }
+    .hl { font-weight: 700; fill: #4a6741; }
+    .gt { font-size: 13px; font-weight: 600; fill: #404040; }
+    .bt { font-size: 13px; font-weight: 600; fill: #a8443a; }
   </style>
-  <rect class="pg" width="720" height="830"/>
-  <defs><marker id="rec-ar" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="8" refX="10" refY="4" orient="auto"><path class="ah" d="M0,0 L10,4 L0,8 Z"/></marker></defs>
+  <rect class="pg" x=".5" y=".5" width="719" height="829" rx="6"/>
+  <defs><marker id="rec-ar" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="7" refX="9" refY="3.5" orient="auto"><path class="ah" d="M0,0 L9,3.5 L0,7 Z"/></marker></defs>
 
   <!-- join arrows -->
   <path class="ln" d="M600,600 V81 H524" marker-end="url(#rec-ar)"/>
