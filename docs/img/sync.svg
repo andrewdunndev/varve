@@ -2,41 +2,26 @@
   <title id="syn-t">A retained line file only ever grows, except the replace set, which is swapped as a unit</title>
   <desc id="syn-d">The per-file decision in bin/sync, top to bottom: config entries must be relative without parent references; find lists only regular files matching the include list, so symlinks are never retained; names in the replace list are skipped here; a forgotten session is skipped; a size and nanosecond mtime equal to the manifest row is already current and starts no engine; a source whose first retained bytes no longer hash to the manifest is kept as retained and counted diverged; otherwise the lines from the last complete line are written as a Parquet delta under lines.tmp, read back, and checked for line and byte counts, then the deltas and then the manifest are renamed into place. After the line files the replace list is walked: each entry is checked for symlinks, staged together under temp names, and checked unchanged from before the first read to after the last with three tries, all or none up to there; then the journal frames are cleared, also when the source dropped the journal, and each temp is renamed into place.</desc>
   <style>
-    svg { font-family: system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
-    .box { fill: #f4f4f4; stroke: #c4c4c4; stroke-width: 1; }
-    .acc { fill: #4a6741; stroke: #4a6741; }
-    .out { fill: none; stroke: #b4b4b4; stroke-width: 1; stroke-dasharray: 5 4; }
-    .zone { fill: none; stroke: #4a6741; stroke-width: 1.5; stroke-dasharray: 6 4; }
+    svg { font-family: Helvetica, Arial, sans-serif; }
+    .pg { fill: #ffffff; stroke: #e0e0e0; stroke-width: 1; }
     .nm { font-size: 13px; font-weight: 600; fill: #0a0a0a; }
-    .sub { font-size: 11px; fill: #606060; }
-    .lbl { font-size: 11px; fill: #404040; }
-    .anm { font-size: 13px; font-weight: 600; fill: #ffffff; }
-    .asub { font-size: 11px; fill: #ffffff; }
+    .sub { font-size: 11px; fill: #404040; }
+    .lbl { font-family: Menlo, monospace; font-size: 10px; fill: #404040; }
     .ln { fill: none; stroke: #404040; stroke-width: 1.5; }
     .ah { fill: #404040; }
-    .zl { font-size: 12px; font-weight: 600; fill: #4a6741; }
-    .pg { fill: #ffffff; }
-    @media (prefers-color-scheme: dark) {
-      .pg { fill: #1c1c1e; }
-      .box { fill: #242426; stroke: #48484a; }
-      .acc { fill: #6aaa58; stroke: #6aaa58; }
-      .out { stroke: #636366; }
-      .zone { stroke: #6aaa58; }
-      .nm { fill: #f2f2f7; }
-      .sub { fill: #a0a0a6; }
-      .lbl { fill: #aeaeb2; }
-      .anm { fill: #1c1c1e; }
-      .asub { fill: #1c1c1e; }
-      .ln { stroke: #aeaeb2; }
-      .ah { fill: #aeaeb2; }
-      .zl { fill: #6aaa58; }
-    }
+    .box { fill: #f4f4f4; stroke: #e0e0e0; stroke-width: 1; }
+    .acc { fill: #4a6741; stroke: #4a6741; }
+    .out { fill: none; stroke: #707070; stroke-width: 1; stroke-dasharray: 4 3; }
+    .zone { fill: none; stroke: #707070; stroke-width: 1; stroke-dasharray: 4 3; }
+    .anm { font-size: 13px; font-weight: 600; fill: #ffffff; }
+    .asub { font-size: 11px; fill: #ffffff; }
+    .zl { font-size: 12px; font-weight: 600; fill: #404040; }
   </style>
-  <rect class="pg" width="720" height="740"/>
-  <defs><marker id="syn-ar" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="8" refX="10" refY="4" orient="auto"><path class="ah" d="M0,0 L10,4 L0,8 Z"/></marker></defs>
+  <rect class="pg" x=".5" y=".5" width="719" height="739" rx="6"/>
+  <defs><marker id="syn-ar" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="7" refX="9" refY="3.5" orient="auto"><path class="ah" d="M0,0 L9,3.5 L0,7 Z"/></marker></defs>
 
   <!-- zone for the replace set -->
-  <rect class="zone" x="390" y="62" width="316" height="650" rx="8"/>
+  <rect class="zone" x="390" y="62" width="316" height="650" rx="6"/>
   <text class="zl" x="402" y="80">replace set: database and journal, one unit</text>
 
   <!-- left spine arrows -->
@@ -68,42 +53,42 @@
   <text class="lbl" x="250" y="492" text-anchor="middle">yes</text>
 
   <!-- left nodes -->
-  <rect class="box" x="20" y="20" width="210" height="44" rx="6"/>
+  <rect class="box" x="20" y="20" width="210" height="44" rx="4"/>
   <text class="nm" x="125" y="39" text-anchor="middle">config entries</text>
   <text class="sub" x="125" y="55" text-anchor="middle">relative, no .., else exit 2</text>
-  <rect class="box" x="20" y="96" width="210" height="44" rx="6"/>
+  <rect class="box" x="20" y="96" width="210" height="44" rx="4"/>
   <text class="nm" x="125" y="115" text-anchor="middle">find -type f -name</text>
   <text class="sub" x="125" y="131" text-anchor="middle">include list; symlinks not listed</text>
-  <rect class="box" x="20" y="172" width="210" height="44" rx="6"/>
+  <rect class="box" x="20" y="172" width="210" height="44" rx="4"/>
   <text class="nm" x="125" y="191" text-anchor="middle">session forgotten?</text>
   <text class="sub" x="125" y="207" text-anchor="middle">id in the path: never retained</text>
-  <rect class="box" x="20" y="248" width="210" height="44" rx="6"/>
+  <rect class="box" x="20" y="248" width="210" height="44" rx="4"/>
   <text class="nm" x="125" y="267" text-anchor="middle">same size and mtime?</text>
   <text class="sub" x="125" y="283" text-anchor="middle">equals manifest row: no engine</text>
-  <rect class="box" x="20" y="324" width="210" height="44" rx="6"/>
+  <rect class="box" x="20" y="324" width="210" height="44" rx="4"/>
   <text class="nm" x="125" y="343" text-anchor="middle">prefix hash equals manifest?</text>
   <text class="sub" x="125" y="359" text-anchor="middle">the retained bytes, else diverged</text>
-  <rect class="box" x="20" y="400" width="210" height="44" rx="6"/>
+  <rect class="box" x="20" y="400" width="210" height="44" rx="4"/>
   <text class="nm" x="125" y="419" text-anchor="middle">new lines to lines.tmp/</text>
   <text class="sub" x="125" y="435" text-anchor="middle">from the last complete line; level 9</text>
-  <rect class="box" x="20" y="476" width="210" height="44" rx="6"/>
+  <rect class="box" x="20" y="476" width="210" height="44" rx="4"/>
   <text class="nm" x="125" y="495" text-anchor="middle">lines and bytes read back?</text>
   <text class="sub" x="125" y="511" text-anchor="middle">per file; else unstable, retried</text>
-  <rect class="acc" x="20" y="552" width="210" height="44" rx="6"/>
+  <rect class="acc" x="20" y="552" width="210" height="44" rx="4"/>
   <text class="anm" x="125" y="571" text-anchor="middle">rename deltas, then manifest</text>
   <text class="asub" x="125" y="587" text-anchor="middle">the manifest rename is the commit</text>
 
   <!-- outcomes -->
-  <rect class="out" x="270" y="172" width="100" height="44" rx="6"/>
+  <rect class="out" x="270" y="172" width="100" height="44" rx="4"/>
   <text class="nm" x="320" y="191" text-anchor="middle">skip</text>
   <text class="sub" x="320" y="207" text-anchor="middle">not counted</text>
-  <rect class="out" x="270" y="248" width="100" height="44" rx="6"/>
+  <rect class="out" x="270" y="248" width="100" height="44" rx="4"/>
   <text class="nm" x="320" y="267" text-anchor="middle">skip</text>
   <text class="sub" x="320" y="283" text-anchor="middle">already current</text>
-  <rect class="out" x="270" y="324" width="100" height="44" rx="6"/>
+  <rect class="out" x="270" y="324" width="100" height="44" rx="4"/>
   <text class="nm" x="320" y="343" text-anchor="middle">skip</text>
   <text class="sub" x="320" y="359" text-anchor="middle">counted diverged</text>
-  <rect class="out" x="270" y="476" width="100" height="44" rx="6"/>
+  <rect class="out" x="270" y="476" width="100" height="44" rx="4"/>
   <text class="nm" x="320" y="495" text-anchor="middle">drop delta</text>
   <text class="sub" x="320" y="511" text-anchor="middle">kept unstable</text>
 
@@ -122,26 +107,26 @@
   <text class="lbl" x="556" y="558">cleared</text>
 
   <!-- replace set nodes -->
-  <rect class="box" x="406" y="96" width="284" height="46" rx="6"/>
+  <rect class="box" x="406" y="96" width="284" height="46" rx="4"/>
   <text class="nm" x="548" y="115" text-anchor="middle">entry a symlink or outside root?</text>
   <text class="sub" x="548" y="131" text-anchor="middle">skipped with a warning</text>
-  <rect class="box" x="406" y="172" width="284" height="46" rx="6"/>
+  <rect class="box" x="406" y="172" width="284" height="46" rx="4"/>
   <text class="nm" x="548" y="191" text-anchor="middle">database present?</text>
   <text class="sub" x="548" y="207" text-anchor="middle">first listed member; absent: mirror untouched</text>
-  <rect class="box" x="406" y="248" width="284" height="46" rx="6"/>
+  <rect class="box" x="406" y="248" width="284" height="46" rx="4"/>
   <text class="nm" x="548" y="267" text-anchor="middle">any member changed?</text>
   <text class="sub" x="548" y="283" text-anchor="middle">ns mtime differs from the frame's</text>
-  <rect class="box" x="406" y="324" width="284" height="46" rx="6"/>
+  <rect class="box" x="406" y="324" width="284" height="46" rx="4"/>
   <text class="nm" x="548" y="343" text-anchor="middle">stage every member</text>
   <text class="sub" x="548" y="359" text-anchor="middle">zstd -19 each to name.zst.tmp.PID, none renamed yet</text>
-  <rect class="box" x="406" y="400" width="284" height="62" rx="6"/>
+  <rect class="box" x="406" y="400" width="284" height="62" rx="4"/>
   <text class="nm" x="548" y="419" text-anchor="middle">unchanged since before?</text>
   <text class="sub" x="548" y="435" text-anchor="middle">ns stat before first read equals after last</text>
   <text class="sub" x="548" y="451" text-anchor="middle">all or none: 3 tries, else old set stays</text>
-  <rect class="box" x="406" y="492" width="284" height="46" rx="6"/>
+  <rect class="box" x="406" y="492" width="284" height="46" rx="4"/>
   <text class="nm" x="548" y="511" text-anchor="middle">clear the journal frames</text>
   <text class="sub" x="548" y="527" text-anchor="middle">no stale journal; also one the source dropped</text>
-  <rect class="acc" x="406" y="568" width="284" height="46" rx="6"/>
+  <rect class="acc" x="406" y="568" width="284" height="46" rx="4"/>
   <text class="anm" x="548" y="587" text-anchor="middle">rename each temp into place</text>
   <text class="asub" x="548" y="603" text-anchor="middle">staged and checked first</text>
 
