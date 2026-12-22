@@ -56,9 +56,10 @@ want "a message repeated across buckets is one row" "3" "$(q "SELECT count(*) FR
 want "a tool call repeated across buckets is one row" "1" "$(q "SELECT count(*) FROM stg_tool_calls")"
 
 # The plan: a filtered scan of each parsing view shows json_transform at most once; a query that fails has no plan and fails too.
+# FORMAT json gives whole expressions; the drawn plan wraps and shortens them.
 for v in _cc_raw _cc_msg _cc_traw; do
   want "$v is parsed once under a filter" "ok" \
-    "$(q "EXPLAIN SELECT count(*) FROM $v WHERE type IN ('user','assistant') AND uuid IS NOT NULL" | awk -v v="$v" '/Physical Plan/ { p = 1 } { n += gsub(/json_transform/, "") } END { print (p && n <= 1 ? "ok" : v " " n) }')"
+    "$(q "EXPLAIN (FORMAT json) SELECT count(*) FROM $v WHERE type IN ('user','assistant') AND uuid IS NOT NULL" | awk -v v="$v" '/READ_PARQUET/ { p = 1 } { n += gsub(/json_transform/, "") } END { print (p && n <= 1 ? "ok" : v " " n) }')"
 done
 want "the runner's thread count comes back" "2" "$(q "SELECT current_setting('threads')")"
 
