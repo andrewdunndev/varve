@@ -8,8 +8,8 @@
 # and DIR/ID/**. It goes only as a whole, and only when every one of its files
 #   - was last written more than N days ago (default 30),
 #   - has the size, mtime and sha256 of its `ok` manifest row,
-# the mirror rebuilt every retained file this run (bin/lines verify), and no
-# running process names the session. Files varve does not retain stay.
+# and no running process names the session. Before deleting, the mirror must
+# rebuild every one of them (bin/lines verify). Files varve does not retain stay.
 # `just restore ID` puts a session back. Run under bin/duck locked, after a sync.
 set -euo pipefail
 
@@ -53,10 +53,6 @@ while IFS=$'\t' read -r name source include replace <&3; do
   for p in "${pats[@]}"; do expr+=(-o -name "$p"); done
   expr=("${expr[@]:1}")
 
-  read -r _ ok bad <<< "$("$repo/bin/lines" verify "$mdir")"
-  if [ "$bad" != 0 ] || [ "$ok" = 0 ]; then
-    echo "varve: evict $name: $bad retained file(s) do not rebuild, $ok do; nothing deleted" >&2; rc=1; continue
-  fi
   q="$(printf '%s' "$mdir" | sed "s/'/''/g")"
   "$repo/bin/duck" "evict $name" -noheader -list -separator $'\t' \
     -c "SELECT rel_path, src_size, src_mtime, sha256 FROM read_parquet('$q/manifest.parquet') WHERE status = 'ok' AND bytes = src_size;" > "$work/held"
@@ -88,6 +84,12 @@ while IFS=$'\t' read -r name source include replace <&3; do
 
   stats="$(awk -F'\t' '{ b += $2; s[$3] = 1 } END { n = 0; for (i in s) n++; printf "%d sessions, %d files, %.1f GB", n, NR, b / 1e9 }' "$work/go")"
   if [ "$apply" = 1 ]; then
+    [ -s "$work/go" ] || { echo "varve: evict $name: nothing to delete" >&2; continue; }
+    cut -f1 "$work/go" > "$work/paths"
+    read -r _ ok bad <<< "$("$repo/bin/lines" verify "$mdir" "$work/paths")"
+    if [ "$bad" != 0 ] || [ "$ok" != "$(wc -l < "$work/paths" | tr -d ' ')" ]; then
+      echo "varve: evict $name: $bad retained file(s) do not rebuild; nothing deleted" >&2; rc=1; continue
+    fi
     (cd "$src" && cut -f1 "$work/go" | sed 's|^|./|' | tr '\n' '\0' | xargs -0 rm -f --)
     echo "varve: evict $name: deleted $stats older than $days days; the mirror holds them" >&2
   else

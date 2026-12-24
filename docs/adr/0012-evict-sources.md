@@ -12,7 +12,7 @@
 
 ## Decision
 
-- `just evict` lists, and with `--apply` deletes, sessions whose every line file is over 30 days old (`--days`) and equal to its `ok` manifest row in size, mtime and sha256. The mirror must rebuild every retained file in the same run, and no running process may name the session. A session goes whole or stays whole.
+- `just evict` lists, and with `--apply` deletes, sessions whose every line file is over 30 days old (`--days`) and equal to its `ok` manifest row in size, mtime and sha256. Before deleting, the mirror must rebuild every one of those files, and no running process may name the session. A session goes whole or stays whole.
 - `just restore ID` writes a session's files back byte for byte, checks each hash first, and never overwrites. Restored files get the current mtime, so they stay for another full period.
 - Files varve does not retain (tool results, sidecar JSON) are left in place.
 - `cleanupPeriodDays` stays at 99999. varve is the only thing that deletes a source.
