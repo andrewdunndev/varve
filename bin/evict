@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+# Delete source sessions the mirror already holds (ADR-0012).
+#
+#   bin/evict [--days N] [--apply]
+#
+# Lists by default; --apply deletes. Only line runtimes are read (a replace set
+# is a live database). A session is every line file under one name: DIR/ID.jsonl
+# and DIR/ID/**. It goes only as a whole, and only when every one of its files
+#   - was last written more than N days ago (default 30),
+#   - has the size, mtime and sha256 of its `ok` manifest row,
+# and no running process names the session. Before deleting, the mirror must
+# rebuild every one of them (bin/lines verify). Files varve does not retain stay.
+# `just restore ID` puts a session back. Run under bin/duck locked, after a sync.
+set -euo pipefail
+
+repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+data="${VARVE_DATA:-$HOME/.local/share/varve}"
+mirror="${VARVE_MIRROR:-$data/mirror}"
+die() { echo "varve: evict: $*" >&2; exit 2; }
+if [ -z "${VARVE_LOCK_PID:-}" ]; then exec "$repo/bin/duck" locked "$0" "$@"; fi
+
+days=30; apply=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --days) [ $# -ge 2 ] || die "--days needs a number"; days="$2"; shift 2 ;;
+    --apply) apply=1; shift ;;
+    *) die "unknown argument $1" ;;
+  esac
+done
+case "$days" in ''|*[!0-9]*) die "--days takes a whole number" ;; esac
+
+yq="$("$repo/bin/tool" yq)" || exit 2
+[ -f "$data/runtimes.toml" ] || die "no $data/runtimes.toml"
+if stat --version >/dev/null 2>&1; then fmt=(-c $'%n\t%s\t%.9Y'); else fmt=(-f $'%N\t%z\t%Fm'); fi
+
+mkdir -p "$data/state"
+work="$(mktemp -d "$data/state/evict.XXXXXX")"
+trap 'rm -rf "${work:?}"' EXIT
+
+# scan: REL TAB size TAB mtime per source file, as bin/sync writes seen.tsv.
+scan() {
+  find "$src" -type f \( "${expr[@]}" \) ! -name $'*\t*' ! -name $'*\n*' -exec stat "${fmt[@]}" {} + |
+    awk -F'\t' -v n=$((${#src} + 2)) 'BEGIN { OFS = "\t" } { $1 = substr($1, n); print }' | LC_ALL=C sort
+}
+
+rows="$("$yq" -p toml -o=tsv '(.row // [])[] | [.name, .source, (.include | join(",")), ((.replace // []) | join(","))]' "$data/runtimes.toml")"
+rc=0
+while IFS=$'\t' read -r name source include replace <&3; do
+  [ -n "$name" ] && [ -z "$replace" ] || continue
+  src="${source/#\~/$HOME}"; src="${src%/}"; mdir="$mirror/$name"
+  [ -d "$src" ] && [ -f "$mdir/manifest.parquet" ] || continue
+  expr=(); IFS=, read -r -a pats <<< "$include"
+  for p in "${pats[@]}"; do expr+=(-o -name "$p"); done
+  expr=("${expr[@]:1}")
+
+  q="$(printf '%s' "$mdir" | sed "s/'/''/g")"
+  "$repo/bin/duck" "evict $name" -noheader -list -separator $'\t' \
+    -c "SELECT rel_path, src_size, src_mtime, sha256 FROM read_parquet('$q/manifest.parquet') WHERE status = 'ok' AND bytes = src_size;" > "$work/held"
+
+  # A session with one file too young, unknown to the mirror or changed since
+  # the sync is left whole.
+  scan > "$work/scan"
+  ps -A -o args= > "$work/ps" 2>/dev/null || die "cannot list running processes"
+  awk -F'\t' -v cut="$(($(date +%s) - days * 86400))" -v held="$work/held" -v psf="$work/ps" '
+    function key(r,  a, n) { n = split(r, a, "/"); if (n == 1) return r; sub(/\.[^.\/]*$/, "", a[2]); return a[1] "/" a[2] }
+    BEGIN { while ((getline l < held) > 0) { split(l, h, "\t"); sig[h[1]] = h[2] "\t" h[3]; sha[h[1]] = h[4] }
+            while ((getline l < psf) > 0) procs = procs l "\n" }
+    { k = key($1); rel[NR] = $1; size[NR] = $2; mt[NR] = $3; ks[NR] = k
+      if ($3 + 0 >= cut || sig[$1] != $2 "\t" $3) keep[k] = 1
+      if (!(k in seen)) { seen[k] = 1; id = k; sub(/^.*\//, "", id); if (index(procs, id)) keep[k] = 1 } }
+    END { for (i = 1; i <= NR; i++) if (!(ks[i] in keep)) print rel[i] "\t" size[i] "\t" mt[i] "\t" sha[rel[i]] "\t" ks[i] }
+  ' "$work/scan" > "$work/cand"
+
+  # Hash the sources; one mismatch keeps its whole session. Then scan again, so
+  # a file written while hashing is kept too.
+  (cd "$src" && cut -f1 "$work/cand" | tr '\n' '\0' | xargs -0 -n 200 shasum -a 256 --) > "$work/sums"
+  scan > "$work/again"
+  awk -F'\t' -v sums="$work/sums" -v again="$work/again" '
+    BEGIN { while ((getline l < sums) > 0) got[substr(l, 67)] = substr(l, 1, 64)
+            while ((getline l < again) > 0) { split(l, a, "\t"); now[a[1]] = a[2] "\t" a[3] } }
+    { line[NR] = $1 "\t" $2; k[NR] = $5; if (got[$1] != $4 || now[$1] != $2 "\t" $3) keep[$5] = 1 }
+    END { for (i = 1; i <= NR; i++) if (!(k[i] in keep)) print line[i] "\t" k[i] }
+  ' "$work/cand" > "$work/go"
+
+  stats="$(awk -F'\t' '{ b += $2; s[$3] = 1 } END { n = 0; for (i in s) n++; printf "%d sessions, %d files, %.1f GB", n, NR, b / 1e9 }' "$work/go")"
+  if [ "$apply" = 1 ]; then
+    [ -s "$work/go" ] || { echo "varve: evict $name: nothing to delete" >&2; continue; }
+    cut -f1 "$work/go" > "$work/paths"
+    read -r _ ok bad <<< "$("$repo/bin/lines" verify "$mdir" "$work/paths")"
+    if [ "$bad" != 0 ] || [ "$ok" != "$(wc -l < "$work/paths" | tr -d ' ')" ]; then
+      echo "varve: evict $name: $bad retained file(s) do not rebuild; nothing deleted" >&2; rc=1; continue
+    fi
+    (cd "$src" && cut -f1 "$work/go" | sed 's|^|./|' | tr '\n' '\0' | xargs -0 rm -f --)
+    echo "varve: evict $name: deleted $stats older than $days days; the mirror holds them" >&2
+  else
+    echo "varve: evict $name: would delete $stats older than $days days (--apply to delete)" >&2
+  fi
+done 3<<< "$rows"
+exit $rc

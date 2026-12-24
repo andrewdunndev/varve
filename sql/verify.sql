@@ -1,15 +1,13 @@
 -- Rebuilds retained files from their lines and compares sha256 with the manifest.
--- One batch of at most cap source bytes. Variables: mdir, batch, cap.
--- Needs live.sql. Prints: ok, bad, batches.
-CREATE TEMP TABLE bm AS
-SELECT * FROM (SELECT *, floor((sum(bytes) OVER (ORDER BY rel_path) - 1) / getvariable('cap'))::INT AS b
-               FROM read_parquet(getvariable('mdir') || '/manifest.parquet'))
-WHERE b = getvariable('batch');
-SET VARIABLE nb = (SELECT coalesce(max(b), -1) + 1
-                   FROM (SELECT floor((sum(bytes) OVER (ORDER BY rel_path) - 1) / getvariable('cap'))::INT AS b
-                         FROM read_parquet(getvariable('mdir') || '/manifest.parquet')));
+-- One batch of at most cap source bytes. Batches follow the buckets, so each
+-- reads only the Parquet files of the buckets it covers. Variables: mdir, batch,
+-- cap. Needs live.sql and sel, the manifest rows to check. Prints: ok, bad, batches.
+CREATE TEMP TABLE sb AS
+SELECT *, floor((sum(bytes) OVER (ORDER BY bucket, rel_path) - 1) / getvariable('cap'))::INT AS b FROM sel;
+CREATE TEMP TABLE bm AS SELECT * FROM sb WHERE b = getvariable('batch');
+SET VARIABLE nb = (SELECT coalesce(max(b), -1) + 1 FROM sb);
 SET VARIABLE rels = coalesce((SELECT list(rel_path) FROM bm), []::VARCHAR[]);
-SET VARIABLE files = (SELECT list(path) FROM live);
+SET VARIABLE files = (SELECT list(path) FROM live WHERE bucket IN (SELECT bucket FROM bm));
 CREATE TEMP TABLE r AS
 SELECT rel_path, count(*) AS c, string_agg(line, E'\n' ORDER BY line_no) AS s
 FROM read_parquet(getvariable('files'), hive_partitioning = false)

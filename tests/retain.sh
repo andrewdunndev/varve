@@ -290,4 +290,37 @@ want "s: the frames are unchanged" "$frames" "$(tree_sums "$d/mirror/oc")"
 want "s: no unpack directory is left" "" "$(find "$d/state" -name 'unpack.*' 2>/dev/null)"
 unset VARVE_LAKE
 
+echo "varve test: retention (t) evict deletes only old sessions the mirror holds, restore puts them back" >&2
+home t
+o=202001010000
+mkdir -p "$s/p/old-5c1e/subagents" "$s/p/mixed/subagents"
+printf 'o1 "q"\t\\n\npart' > "$s/p/old-5c1e.jsonl"; printf 'a1\r\n\nä\n' > "$s/p/old-5c1e/subagents/a.jsonl"; : > "$s/p/old-5c1e/subagents/empty.jsonl"
+echo keep > "$s/p/old-5c1e/notes.txt"
+echo m > "$s/p/mixed.jsonl"; echo m > "$s/p/mixed/subagents/a.jsonl"
+echo y > "$s/p/young.jsonl"; echo c > "$s/p/changed.jsonl"; echo s > "$s/p/same-size.jsonl"; echo r > "$s/p/running-7f3a.jsonl"
+touch -t $o "$s"/p/{old-5c1e,mixed,changed,same-size,running-7f3a}.jsonl "$s"/p/old-5c1e/subagents/*.jsonl
+sync
+echo n > "$s/p/never-synced.jsonl"; echo c2 >> "$s/p/changed.jsonl"; echo X > "$s/p/same-size.jsonl"
+touch -t $o "$s"/p/{never-synced,changed,same-size}.jsonl
+before="$(tree_sums "$s")"
+bash -c 'exec -a running-7f3a sleep 60' & pid=$!
+"$repo/bin/evict" 2>"$tmp/err"
+want "t: the default only lists" "$before" "$(tree_sums "$s")"
+want "t: it lists one session" "yes" "$(grep -q 'would delete 1 sessions, 3 files' "$tmp/err" && echo yes || echo no)"
+f="$(first_lines_file 'd-1-*.parquet')"; cp "$f" "$tmp/whole.parquet"; drop_row "$f" p/old-5c1e.jsonl 1
+rc=0; "$repo/bin/evict" --apply 2>"$tmp/err" || rc=$?
+want "t: a mirror that does not rebuild deletes nothing" "1 $before" "$rc $(tree_sums "$s")"
+cp "$tmp/whole.parquet" "$f"
+"$repo/bin/evict" --apply 2>"$tmp/err"
+kill $pid 2>/dev/null || true; wait $pid 2>/dev/null || true
+want "t: the old session is gone, everything else stays" "$(printf '%s\n' "$before" | grep -v 'p/old-5c1e.*jsonl')" "$(tree_sums "$s")"
+rc=0; sync || rc=$?
+"$repo/bin/duck" locked "$repo/bin/restore" old-5c1e 2>"$tmp/err"
+want "t: restore writes the same bytes" "$(printf '%s\n' "$before" | grep 'p/old-5c1e')" "$(tree_sums "$s" | grep 'p/old-5c1e')"
+rc=0; "$repo/bin/duck" locked "$repo/bin/restore" old-5c1e 2>"$tmp/err" || rc=$?
+want "t: restore never overwrites" "2" "$rc"
+sync
+"$repo/bin/evict" --apply 2>"$tmp/err"
+want "t: a restored session survives the next evict" "$(printf '%s\n' "$before" | grep 'p/old')" "$(tree_sums "$s" | grep 'p/old')"
+
 exit $fail

@@ -36,6 +36,15 @@ check:
 forget id:
     {{repo}}/bin/duck locked {{repo}}/bin/forget "$1"
 
+# List source sessions older than --days (30) that the mirror holds byte for
+# byte; --apply deletes them (ADR-0012). Run `just sync` first.
+evict *ARGS:
+    {{repo}}/bin/evict "$@"
+
+# Write an evicted session back to its source paths, so its runtime can resume it.
+restore id:
+    {{repo}}/bin/duck locked {{repo}}/bin/restore "$1"
+
 # Run the mines in the data home's mining/ in filename order, then the checks.
 # Each mine saves one table under the lake. A failing mine keeps its last good
 # file and the rest still run. No mining/ files, no mining. `build` calls this

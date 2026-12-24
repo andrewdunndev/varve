@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# bin/restore SESSION_ID: write a session's retained files back to their source
+# paths, byte for byte (ADR-0012). Refuses if any of them exists. Each file is
+# rebuilt beside the mirror and must hash to its manifest row before any is
+# moved into place. The files get the current mtime, so the next evict leaves
+# them for another full period. Run it as: bin/duck locked bin/restore ID
+set -euo pipefail
+
+repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+data="${VARVE_DATA:-$HOME/.local/share/varve}"
+mirror="${VARVE_MIRROR:-$data/mirror}"
+die() { echo "varve: restore: $*" >&2; exit 2; }
+qs() { printf '%s' "$1" | sed "s/'/''/g"; }
+id="${1:-}"
+[ -n "$id" ] || die "usage: just restore SESSION_ID"
+case "$id" in *[!A-Za-z0-9._-]*) die "session id '$id' has characters outside A-Za-z0-9._-" ;; esac
+yq="$("$repo/bin/tool" yq)" || exit 2
+
+mkdir -p "$data/state"
+work="$(mktemp -d "$data/state/restore.XXXXXX")"
+trap 'rm -rf "${work:?}"' EXIT
+rows="$("$yq" -p toml -o=tsv '(.row // [])[] | select((.replace // []) | length == 0) | [.name, .source]' "$data/runtimes.toml")"
+found=0
+while IFS=$'\t' read -r name source <&3; do
+  mdir="$mirror/$name"; src="${source/#\~/$HOME}"; src="${src%/}"
+  [ -n "$name" ] && [ -f "$mdir/manifest.parquet" ] || continue
+  "$repo/bin/duck" restore -noheader -list -separator $'\t' \
+    -c "SELECT sha256, bucket, rel_path FROM read_parquet('$(qs "$mdir")/manifest.parquet') WHERE contains(rel_path, '$id') ORDER BY rel_path;" > "$work/list"
+  [ -s "$work/list" ] || continue
+  while IFS=$'\t' read -r sha b rel; do
+    if [ -e "$src/$rel" ]; then die "$src/$rel exists; nothing was written"; fi
+  done < "$work/list"
+  # One temp table of the session's lines, then one COPY per file.
+  {
+    echo "CREATE TEMP TABLE want AS SELECT * FROM read_parquet('$(qs "$mdir")/manifest.parquet') WHERE contains(rel_path, '$id');"
+    echo "SET VARIABLE files = (SELECT list(path) FROM live WHERE bucket IN (SELECT bucket FROM want));"
+    echo "CREATE TEMP TABLE l AS SELECT rel_path, line_no, line FROM read_parquet(getvariable('files'), hive_partitioning = false) WHERE contains(rel_path, '$id');"
+    n=0
+    while IFS=$'\t' read -r sha b rel; do
+      n=$((n + 1)); r="$(qs "$rel")"
+      echo "COPY (SELECT encode(coalesce((SELECT string_agg(line || E'\\n', '' ORDER BY line_no) FROM l WHERE rel_path = '$r'), '') || coalesce(tail, '')) AS b FROM want WHERE rel_path = '$r') TO '$(qs "$work")/$n' (FORMAT blob);"
+    done < "$work/list"
+  } > "$work/run.sql"
+  "$repo/bin/duck" restore -c "SET VARIABLE mdir='$(qs "$mdir")'" -f "$repo/sql/live.sql" -f "$work/run.sql" > /dev/null
+  n=0
+  while IFS=$'\t' read -r sha b rel; do
+    n=$((n + 1)); got="$(shasum -a 256 "$work/$n")"
+    [ "${got%% *}" = "$sha" ] || die "$rel does not rebuild to its retained hash; nothing was written"
+  done < "$work/list"
+  n=0
+  while IFS=$'\t' read -r sha b rel; do
+    n=$((n + 1)); mkdir -p "$(dirname "$src/$rel")"; chmod 600 "$work/$n"; mv -n "$work/$n" "$src/$rel"
+  done < "$work/list"
+  echo "varve: restore $name: $n file(s) written under $src" >&2
+  found=1
+done 3<<< "$rows"
+[ "$found" = 1 ] || die "no retained files for $id"
