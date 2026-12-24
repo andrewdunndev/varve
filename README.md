@@ -80,7 +80,7 @@ One wrapper bounds every DuckDB process.
 | `bin/` | The runner (`duck`) and the scripts behind `sync` (retains lines in the mirror), `lines` (sweep, commit, compact, verify), `build` (reads them), `check`, `forget`, `evict`, `restore` and `mine` |
 | `justfile` | `sync`, `build`, `check`, `forget`, `evict`, `restore`, `mine`, `review`, `interventions`, `stats`, `sql`, `lint`, `test`, `disk` |
 
-`mise install` provisions the pinned `duckdb`, `just` and `yq` from `mise.toml`. A `duckdb` or `yq` on `PATH` is used only when it reports the pinned version. A runtime with a `replace` set (opencode) also needs `zstd` and `sqlite3` on `PATH`.
+`mise install` provisions the pinned `duckdb`, `just` and `yq` from `mise.toml`. A `duckdb` or `yq` on `PATH` is used only when it reports the pinned version. A runtime with a `replace` set (opencode) also needs `zstd` and `sqlite3` on `PATH`; `evict` needs `ps`.
 
 To start, copy the examples into the data home, delete the `runtimes.toml` rows for tools you do not use, then sync and build. `just` must be on `PATH`, for example through `mise activate`.
 
