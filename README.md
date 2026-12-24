@@ -56,6 +56,8 @@ A retained file only ever grows, except the replace set, which is swapped as a u
 
 A failed runtime keeps its published partitions.
 
+`just evict` lists the source sessions over 30 days old that the mirror holds byte for byte; `just evict --apply` deletes them. `just restore ID` writes one back so its runtime can resume it (ADR-0012).
+
 ![The four tables with their columns grouped by meaning, the joins between them, and the rules every adapter keeps.](docs/img/record.svg)
 
 Ids come from the source and unknown is NULL.
@@ -75,8 +77,8 @@ One wrapper bounds every DuckDB process.
 | `docs/` | Goals (`prd.md`), ADRs (`adr/`), the correction-mining method (`rfc/`), query index |
 | `checks/` | Checks that run on every build |
 | `tests/` | Synthetic three-runtime fixtures and expected output for `just test` |
-| `bin/` | The runner (`duck`) and the scripts behind `sync` (retains lines in the mirror), `lines` (sweep, commit, compact, verify), `build` (reads them), `check`, `forget` and `mine` |
-| `justfile` | `sync`, `build`, `check`, `forget`, `mine`, `review`, `interventions`, `stats`, `sql`, `lint`, `test`, `disk` |
+| `bin/` | The runner (`duck`) and the scripts behind `sync` (retains lines in the mirror), `lines` (sweep, commit, compact, verify), `build` (reads them), `check`, `forget`, `evict`, `restore` and `mine` |
+| `justfile` | `sync`, `build`, `check`, `forget`, `evict`, `restore`, `mine`, `review`, `interventions`, `stats`, `sql`, `lint`, `test`, `disk` |
 
 `mise install` provisions the pinned `duckdb`, `just` and `yq` from `mise.toml`. A `duckdb` or `yq` on `PATH` is used only when it reports the pinned version. A runtime with a `replace` set (opencode) also needs `zstd` and `sqlite3` on `PATH`.
 
